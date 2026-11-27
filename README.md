@@ -158,4 +158,4 @@ Related open source embroidery work: [Ink/Stitch](https://inkstitch.org/),
 
 ## License
 
-GPLv3
+GNU General Public License v3.0 — see [LICENSE](LICENSE).
