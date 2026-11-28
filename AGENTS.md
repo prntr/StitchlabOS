@@ -24,6 +24,10 @@ is the meta-repo; the GitHub remote is `prntr/StitchlabOS`.
 
 The folder name is historical. This is not a Mainsail development checkout.
 
+- **Floor:** Machines.
+- **Openness:** artefact public; tool public; knowledge private; licence none.
+- **Release state:** released (v0.1.0-beta.4).
+
 ## Where this sits
 
 StitchLAB is more than this repo. [`docs/00-ecosystem.md`](docs/00-ecosystem.md) maps
