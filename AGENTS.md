@@ -26,7 +26,7 @@ The folder name is historical. This is not a Mainsail development checkout.
 
 - **Floor:** Machines.
 - **Openness:** artefact public; tool public; knowledge private; licence GPL-3.0-only.
-- **Release state:** released (v0.1.0-beta.4).
+- **Release state:** released (v0.1.0-beta.6).
 
 ## Where this sits
 

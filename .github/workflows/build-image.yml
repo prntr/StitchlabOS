@@ -417,7 +417,11 @@ jobs:
             and SSH stay editable in the customisation dialog:
 
             ```
+            # Linux / Windows
             rpi-imager --repo https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/os_list.json
+
+            # macOS
+            "/Applications/Raspberry Pi Imager.app/Contents/MacOS/rpi-imager" --repo https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/os_list.json
             ```
 
             **Alternative — direct image.** *Choose OS → Use custom*, then select the
@@ -426,8 +430,11 @@ jobs:
 
             ### 2. First boot
 
-            - **WiFi AP**: connect to `Stitchlab` (password: `praxistest`), then open http://stitchlab.local
-            - **SSH**: `ssh pi@stitchlab.local` (password: `lab`)
+            - **WiFi AP**: connect to `Stitchlab-xxxx` (password: `praxistest`), then open http://stitchlab-xxxx.local
+            - **SSH**: `ssh pi@stitchlab-xxxx.local` (password: `lab`)
+
+            `xxxx` are the last four hex digits of the Pi's serial number (set automatically on
+            first boot so machines in one room do not collide).
 
             ### 3. Commission the SKR Pico
 
@@ -436,7 +443,7 @@ jobs:
             no internet needed:
 
             ```
-            ssh pi@stitchlab.local
+            ssh pi@stitchlab-xxxx.local
             stitchlab-flash-pico
             ```
 

@@ -12,7 +12,12 @@ the SKR Pico for exactly one step, and the wired machine.
 ## 1. Flash the SD card
 
 ```bash
+# Linux / Windows
 rpi-imager --repo https://github.com/prntr/StitchlabOS/releases/latest/download/os_list.json
+
+# macOS (rpi-imager is inside the app bundle, not on PATH)
+"/Applications/Raspberry Pi Imager.app/Contents/MacOS/rpi-imager" \
+  --repo https://github.com/prntr/StitchlabOS/releases/latest/download/os_list.json
 ```
 
 StitchLabOS then appears under *Choose OS*. Imager's customisation dialog
