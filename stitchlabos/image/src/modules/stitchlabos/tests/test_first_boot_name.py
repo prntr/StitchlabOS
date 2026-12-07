@@ -109,3 +109,44 @@ def test_second_run_changes_nothing(tmp_path):
     before = {p: p.read_bytes() for p in [root / "etc/hostname", root / "etc/hosts", keyfile(root)]}
     run(root)
     assert {p: p.read_bytes() for p in before} == before
+
+
+# Top of the user-data Raspberry Pi Imager 2 writes with init_format
+# cloudinit-rpi (seen on a beta6 card, 2026-12-07).
+IMAGER_USER_DATA = """#cloud-config
+hostname: "{name}"
+manage_etc_hosts: true
+packages:
+- avahi-daemon
+"""
+
+
+def test_default_name_chosen_in_imager_is_kept(tmp_path):
+    root = make_root(tmp_path)
+    (root / "boot/firmware").mkdir(parents=True)
+    (root / "boot/firmware/user-data").write_text(IMAGER_USER_DATA.format(name="stitchlab"))
+    out = run(root)
+    assert (root / "etc/hostname").read_text() == "stitchlab\n"
+    assert "ssid=Stitchlab-3f2a\n" in keyfile(root).read_text()
+    assert "set elsewhere" in out
+
+
+def test_cloud_init_copy_of_user_data_counts_too(tmp_path):
+    root = make_root(tmp_path)
+    (root / "var/lib/cloud/instance").mkdir(parents=True)
+    (root / "var/lib/cloud/instance/user-data.txt").write_text(IMAGER_USER_DATA.format(name="stitchlab"))
+    run(root)
+    assert (root / "etc/hostname").read_text() == "stitchlab\n"
+
+
+@pytest.mark.parametrize("user_data", [
+    "#cloud-config\nmanage_etc_hosts: true\n",           # Imager without a name
+    "#cloud-config\nhostname:\n",                          # empty value
+    "#cloud-config\nusers:\n  - name: pi\n    hostname: x\n",  # not top level
+])
+def test_user_data_without_a_top_level_hostname_still_renames(tmp_path, user_data):
+    root = make_root(tmp_path)
+    (root / "boot/firmware").mkdir(parents=True)
+    (root / "boot/firmware/user-data").write_text(user_data)
+    run(root)
+    assert (root / "etc/hostname").read_text() == "stitchlab-3f2a\n"

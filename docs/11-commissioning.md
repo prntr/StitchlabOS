@@ -37,7 +37,10 @@ On this first boot the machine names itself after its board: hostname
 `stitchlab-xxxx` and access point `Stitchlab-xxxx`, where `xxxx` are the last
 four hex digits of the Pi's serial number (`cat /proc/device-tree/serial-number`).
 Reflashing the same Pi gives the same name; write it on a label. A name set in
-Imager's customisation is kept. To number the machines of a workshop instead:
+Imager's customisation is kept, `stitchlab` included (up to beta6 that one was
+renamed too); the access point still gets the board suffix then. Give each
+machine its own name in Imager, or two machines in one network collide. To
+number the machines of a workshop afterwards:
 `sudo stitchlab-rename stitchlab-03`. It also updates `/etc/hosts` and Avahi, and
 renames the access point to match (`Stitchlab-03`) unless its SSID was set by
 hand. `hostnamectl` alone leaves `/etc/hosts` and Avahi on the old name, and `sudo`
