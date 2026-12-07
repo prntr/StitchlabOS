@@ -10,7 +10,8 @@
 # reflashing the same Pi gives the same name, and it can go on a label.
 #
 # A hostname set elsewhere (Imager customisation, cloud-init user-data, a
-# person) and an AP SSID changed in Mainsail are left alone.
+# person) and an AP SSID changed in Mainsail are left alone, even when the
+# name chosen in Imager is "stitchlab" itself.
 
 set -euo pipefail
 
@@ -48,13 +49,25 @@ rewrite() {
     rm -f "$tmp"
 }
 
+# True when cloud-init user-data names the host itself (Imager writes
+# `hostname: "stitchlab"` at the top level when a name is entered there).
+# Then even the default name was chosen on purpose and stays.
+hostname_from_user_data() {
+    local seed
+    for seed in "$ROOT/boot/firmware/user-data" "$ROOT/var/lib/cloud/instance/user-data.txt"; do
+        [ -r "$seed" ] || continue
+        grep -Eq '^hostname:[[:space:]]*[^[:space:]#]' "$seed" && return 0
+    done
+    return 1
+}
+
 # The hostname and, with it, the access point (stitchlab-rename owns both).
 # A hostname set elsewhere stays; the access point still gets the board
 # suffix then, so two machines named in Imager do not share "Stitchlab".
 rename_host_or_ap() {
     local suffix="$1" current
     current="$(tr -d '[:space:]' < "$ROOT/etc/hostname" 2>/dev/null || true)"
-    if [ "$current" = "$DEFAULT_HOSTNAME" ]; then
+    if [ "$current" = "$DEFAULT_HOSTNAME" ] && ! hostname_from_user_data; then
         "$RENAME" "$DEFAULT_HOSTNAME-$suffix"
         return
     fi
