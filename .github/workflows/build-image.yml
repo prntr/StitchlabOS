@@ -340,7 +340,15 @@ jobs:
 
           out = pathlib.Path(os.environ["GITHUB_WORKSPACE"], "release-assets", "os_list.json")
           # Parse before writing: a malformed list makes Imager fail silently.
-          json.loads(tpl)
+          data = json.loads(tpl)
+          # Imager 2.x builds its "Select your Raspberry Pi device" step from
+          # imager.devices alone. Without it the list is empty, Next stays
+          # disabled and a fresh --repo user cannot get past the first step
+          # (beta6 and beta7 shipped that way).
+          tags = {t for d in data.get("imager", {}).get("devices", []) for t in d["tags"]}
+          for os_entry in data["os_list"]:
+              missing = set(os_entry["devices"]) - tags
+              assert not missing, f"imager.devices lacks tags {missing}"
           out.write_text(tpl)
           print(tpl)
           PY
