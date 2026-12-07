@@ -13,6 +13,7 @@ is for people changing StitchLabOS itself.
 - [10 Roadmap](10-roadmap.md) - Classic → Hybrid → OpenRSS, and what is next
 - [01 Onboarding](01-onboarding.md) - What's here
 - [11 Commissioning](11-commissioning.md) - New machine: flash the card, bring up the Pico, verify
+- [12 Flash the SD card](12-flash-sd-card.md) - Raspberry Pi Imager screen by screen, both paths, with screenshots
 - [03 Quickstart (Local)](03-quickstart-local.md) - Dev with simulator
 - [04 Quickstart (Dev Pi)](04-quickstart-pi.md) - Deploy to Pi
 
