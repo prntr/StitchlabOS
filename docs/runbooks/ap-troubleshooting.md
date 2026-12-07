@@ -338,6 +338,30 @@ tail -f /home/pi/printer_data/logs/moonraker.log | grep -iE 'websocket|ping'
 
 ---
 
+### Issue 6: Access Point for Two Minutes Although Wi-Fi Was Set in Imager
+
+> **Status:** Fixed after beta7 (`stitchlab-accesspopup`); not yet verified on hardware. Measured on beta7, 2026-12-07, Pi 4, Imager 2.0.12.
+> **Applies to:** a card with Wi-Fi set in Raspberry Pi Imager (cloud-init → netplan → NetworkManager profile `netplan-wlan0-<ssid>`).
+
+**Symptom:** on the first boot the access point `Stitchlab-xxxx` appears, and only about two minutes later the machine joins the Wi-Fi from Imager. It looks as if the Wi-Fi setup failed.
+
+**Root cause:** `AccessPopup.timer` fires 30 s after boot, here 0.1 s after NetworkManager started (31.2 s). No connection was active yet, and upstream AccessPopup treats "nothing active" as "no known network": it does not scan, it activates the AP. NetworkManager began auto-activating the Wi-Fi profile at 39.0 s and was pushed off (`deactivating (reason 'new-activation')`). The next timer run (~158 s) scanned, found the SSID and switched.
+
+**Fix:** `AccessPopup.service` runs [`stitchlab-accesspopup`](../../stitchlabos/image/src/modules/accesspopup/filesystem/usr/local/sbin/stitchlab-accesspopup), which runs before the unchanged upstream script. On the first run of a boot, if a Wi-Fi client profile with autoconnect exists, it waits until `wlan0` is connected, at most 45 s, then hands over. Without such a profile it hands over at once, so a card flashed without customisation still opens its AP promptly. Later timer runs and `accesspopup -a` pass straight through.
+
+**Check on the Pi:**
+```bash
+journalctl -b -u AccessPopup.service | grep stitchlab-accesspopup
+# expected with Imager Wi-Fi: "Wi-Fi client profile(s): netplan-wlan0-…" then "wlan0 connected after ~N s"
+# expected without:           "no Wi-Fi client profile; no grace period"
+journalctl -b -u NetworkManager | grep -E "new-activation|Activation: successful"
+# expected: no "new-activation" on wlan0 during boot
+```
+
+If the Wi-Fi network is out of range, the AP comes up after the 45 s grace period; that is intended.
+
+---
+
 ## Configuration Files
 
 | File | Location | Purpose |
