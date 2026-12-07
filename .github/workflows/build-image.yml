@@ -320,30 +320,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/release-assets"
-          python3 - <<'PY'
-          import json, os, pathlib
-
-          tpl = pathlib.Path("stitchlabos/image/os_list.template.json").read_text()
-          subs = {
-              "__IMAGE_URL__":            os.environ["IMAGE_URL"],
-              "__EXTRACT_SIZE__":         os.environ["EXTRACT_SIZE"],
-              "__EXTRACT_SHA256__":       os.environ["EXTRACT_SHA256"],
-              "__IMAGE_DOWNLOAD_SIZE__":  os.environ["IMAGE_DOWNLOAD_SIZE"],
-              "__IMAGE_DOWNLOAD_SHA256__": os.environ["IMAGE_DOWNLOAD_SHA256"],
-              "__RELEASE_DATE__":         os.environ["RELEASE_DATE"],
-              "__TAG__":                  os.environ["RELEASE_TAG"],
-          }
-          for k, v in subs.items():
-              assert k in tpl, f"placeholder {k} not in template"
-              tpl = tpl.replace(k, v)
-          assert "__" not in tpl, "unsubstituted placeholder left in os_list.json"
-
-          out = pathlib.Path(os.environ["GITHUB_WORKSPACE"], "release-assets", "os_list.json")
-          # Parse before writing: a malformed list makes Imager fail silently.
-          json.loads(tpl)
-          out.write_text(tpl)
-          print(tpl)
-          PY
+          python3 stitchlabos/image/render_os_list.py "$GITHUB_WORKSPACE/release-assets/os_list.json"
         env:
           IMAGE_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/${{ env.IMAGE_XZ }}
           RELEASE_DATE: ${{ steps.version.outputs.date }}
