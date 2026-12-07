@@ -42,6 +42,10 @@ Or download the `.img.xz` from the
 *Choose OS → Use custom*. Imager's customisation dialog is unavailable on that
 path, but nothing needs configuring — the image ships ready to use.
 
+New to this? [docs/12-flash-sd-card.md](docs/12-flash-sd-card.md) walks through
+both ways screen by screen, with screenshots, and explains the machine name
+(hostname) you can set in Imager.
+
 ### 2. First boot
 
 Insert the card and power the Pi. After about a minute:

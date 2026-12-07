@@ -29,6 +29,13 @@ Without `--repo` it also works: *Choose OS → Use custom*, then pick the
 On that path Imager's customisation dialog stays greyed out, because Imager
 cannot read an `init_format` for a hand-picked image.
 
+Screen by screen, with screenshots of every Imager step and of the release
+page: [12-flash-sd-card.md](12-flash-sd-card.md). It also explains the hostname
+and what to do when `.local` names do not resolve. With v0.1.0-beta.6 and
+v0.1.0-beta.7 as first published, Imager 2.x shows an empty device list on the
+`--repo` path, because their `os_list.json` lacks the device block; use the
+`.img.xz` there.
+
 ## 2. First boot
 
 Insert the card, power the Pi, wait about a minute.
