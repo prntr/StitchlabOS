@@ -1,0 +1,89 @@
+#!/bin/bash
+# stitchlab-accesspopup — run AccessPopup, but give NetworkManager its turn first.
+#
+# AccessPopup.timer fires about 30 s after boot, often within a second of
+# NetworkManager starting. At that moment no connection is active yet, and the
+# upstream script (/usr/bin/accesspopup) treats "nothing active" as "no known
+# network": it does not scan, it brings up the access point. A Wi-Fi profile
+# written by Raspberry Pi Imager (cloud-init -> netplan -> NetworkManager) is
+# then pushed off the moment NetworkManager starts auto-activating it, and the
+# next timer run two minutes later only switches back after a scan. Measured on
+# beta7 (2026-12-07): NM up at 31.2 s, AccessPopup at 31.3 s, NM starts the
+# Wi-Fi profile at 39.0 s, AP wins; Wi-Fi only at ~158 s.
+#
+# This wrapper runs once per boot before the upstream script: when a Wi-Fi
+# client profile with autoconnect exists, it waits until wlan0 is connected or
+# a grace period ends, then hands over to AccessPopup unchanged. Without such a
+# profile (a card flashed without customisation) it hands over at once, so the
+# commissioning access point still comes up promptly. Later timer runs pass
+# straight through.
+
+set -uo pipefail
+
+ACCESSPOPUP="${STITCHLAB_ACCESSPOPUP:-/usr/bin/accesspopup}"   # tests point this at a fake
+DEVICE="${STITCHLAB_WIFI_DEVICE:-wlan0}"
+GRACE_SECONDS="${STITCHLAB_WIFI_GRACE:-45}"
+POLL_SECONDS=3
+RUN_DIR="${STITCHLAB_RUN_DIR:-/run/stitchlabos}"               # tmpfs: empty on every boot
+MARKER="$RUN_DIR/accesspopup-grace.done"
+AP_PROFILE="AccessPopup"
+
+log() { echo "stitchlab-accesspopup: $*"; }
+
+# Names of Wi-Fi client profiles NetworkManager would auto-activate on its own:
+# type 802-11-wireless, autoconnect yes, not an access point. Listed by UUID,
+# which never contains the ':' that terse output escapes in names.
+client_profiles() {
+    local uuid type autoconnect mode name
+    nmcli -t -f UUID,TYPE,AUTOCONNECT connection show 2>/dev/null |
+    while IFS=: read -r uuid type autoconnect; do
+        [ "$type" = "802-11-wireless" ] && [ "$autoconnect" = "yes" ] || continue
+        mode="$(nmcli -g 802-11-wireless.mode connection show uuid "$uuid" 2>/dev/null)"
+        [ "$mode" = "ap" ] && continue
+        name="$(nmcli -g connection.id connection show uuid "$uuid" 2>/dev/null)"
+        [ "$name" = "$AP_PROFILE" ] && continue
+        printf '%s\n' "${name:-$uuid}"
+    done
+}
+
+# NetworkManager's numeric device state for $DEVICE: 100 is activated,
+# 40..90 the activation stages, 30 disconnected, 20 unavailable. Empty while
+# NetworkManager does not know the device yet.
+device_state() {
+    nmcli -g GENERAL.STATE device show "$DEVICE" 2>/dev/null | awk 'NR == 1 { print $1 }'
+}
+
+# Wait until $DEVICE is activated or the grace period ends. Returns 0 when
+# connected. Counts polls rather than reading a clock so tests can replace
+# sleep.
+wait_for_wifi() {
+    local polls=$(( (GRACE_SECONDS + POLL_SECONDS - 1) / POLL_SECONDS )) i state=""
+    for (( i = 0; i <= polls; i++ )); do
+        state="$(device_state)"
+        if [ "$state" = "100" ]; then
+            log "$DEVICE connected after ~$(( i * POLL_SECONDS )) s"
+            return 0
+        fi
+        [ "$i" -lt "$polls" ] && sleep "$POLL_SECONDS"
+    done
+    log "$DEVICE not connected after ${GRACE_SECONDS} s (state ${state:-unknown}); AccessPopup decides"
+    return 1
+}
+
+grace_once_per_boot() {
+    [ -e "$MARKER" ] && return 0
+    mkdir -p "$RUN_DIR" && : > "$MARKER"
+
+    local profiles
+    profiles="$(client_profiles)"
+    if [ -z "$profiles" ]; then
+        log "no Wi-Fi client profile; no grace period"
+        return 0
+    fi
+    log "Wi-Fi client profile(s): $(printf '%s' "$profiles" | paste -sd, -); giving NetworkManager up to ${GRACE_SECONDS} s"
+    wait_for_wifi || true
+}
+
+# An explicit option (accesspopup -a: force the AP) is a person deciding; no wait.
+[ "$#" -eq 0 ] && grace_once_per_boot
+exec "$ACCESSPOPUP" "$@"

@@ -62,6 +62,15 @@ access point's SSID as it was).
 - **On a LAN cable**: the machine is also reachable as `stitchlab-xxxx.local` from
   the LAN (images after `20261011-e803dbc`; older ones only by address).
 
+**Wi-Fi set in Imager:** the machine joins that network on the first boot
+(about a minute) and opens no access point. It waits up to 45 s for the network
+before falling back to the access point `Stitchlab-xxxx`, for example when the
+network is out of range; a known network that comes into range later is joined
+within two minutes. Without Wi-Fi in Imager the access point comes up without
+that wait. Up to beta7 the access point came up for about two minutes even
+though the Wi-Fi was set correctly
+([AP runbook, issue 6](runbooks/ap-troubleshooting.md#issue-6-access-point-for-two-minutes-although-wi-fi-was-set-in-imager)).
+
 Mainsail loads but reports **no MCU**. That is correct at this point and not a
 fault — step 3 fixes it.
 

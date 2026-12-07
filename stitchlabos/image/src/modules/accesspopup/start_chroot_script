@@ -30,6 +30,13 @@ echo "Setting up AccessPopup manually..."
 cp /home/pi/AccessPopup/accesspopup /usr/bin/accesspopup
 chmod +x /usr/bin/accesspopup
 
+# Our wrapper runs before it: on the first run of a boot it lets NetworkManager
+# auto-activate a Wi-Fi profile (e.g. one set in Raspberry Pi Imager) before
+# AccessPopup decides, so the AP does not push that profile off. See the
+# header of stitchlab-accesspopup.
+unpack /filesystem/usr /usr root
+chmod 0755 /usr/local/sbin/stitchlab-accesspopup
+
 # Create systemd service
 cat > /etc/systemd/system/AccessPopup.service << 'EOF'
 [Unit]
@@ -39,8 +46,10 @@ Wants=NetworkManager.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/accesspopup
+ExecStart=/usr/local/sbin/stitchlab-accesspopup
 RemainAfterExit=no
+# The first run of a boot may wait up to 45 s for NetworkManager.
+TimeoutStartSec=3min
 
 [Install]
 WantedBy=multi-user.target
