@@ -13,7 +13,8 @@
 # Das Image selbst wird nicht lokal gebaut, sondern von CustomPiOS auf GitHub
 # Actions: ein Tag-Push (v*) erzeugt das .img.xz als Release-Artefakt.
 
-setup:   ## Abhaengigkeiten der Mainsail-Oberflaeche
+setup:   ## Submodule holen, Abhaengigkeiten der Mainsail-Oberflaeche
+	git submodule update --init
 	cd mainsail && npm ci
 
 dev:     ## Mainsail-Oberflaeche lokal ausliefern
