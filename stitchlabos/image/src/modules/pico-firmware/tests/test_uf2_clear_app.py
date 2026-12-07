@@ -41,7 +41,9 @@ def test_appends_one_erase_block_and_renumbers():
     last, body = blocks[-1]
     assert last[3] == APP and last[4] == 256
     assert last[2] == FLAG_FAMILY and last[7] == RP2040_FAMILY
-    assert body[:256] == b"\xff" * 256
+    # Zeros, not 0xff: the bootrom drops an all-0xff page in a multi-block
+    # download (measured 2026-12-07), so 0xff would leave the old app there.
+    assert body[:256] == bytes(256)
 
 
 def test_refuses_input_that_already_writes_the_app_sector():

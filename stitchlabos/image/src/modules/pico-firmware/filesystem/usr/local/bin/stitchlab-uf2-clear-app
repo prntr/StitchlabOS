@@ -6,10 +6,16 @@ address is neither 0 nor 0xffffffff. Writing katapult.uf2 over BOOTSEL only
 rewrites the bootloader region, so on a Pico that ran older firmware the old
 application is still there: Katapult starts it and never listens on the UART.
 
-This tool copies a UF2 and appends one block that writes 0xff to the first
-page at the application address. The RP2040 bootrom erases the whole 4 KiB
-sector before programming it, so Katapult finds no application and stays in
-the bootloader — exactly as on a factory-fresh board.
+This tool copies a UF2 and appends one block that writes zeros to the first
+page at the application address. Katapult treats a first word of 0 as "no
+application", so it stays in the bootloader, as on a factory-fresh board.
+
+Why zeros, not 0xff: measured on an SKR Pico (RP2040 B2) on 2026-12-07,
+copying the UF2 onto the RPI-RP2 drive. A UF2 of Katapult plus a 0xff page
+at 0x10004000 left the old application untouched, in repeated runs. The same
+UF2 with a zero page, or a 0xff page on its own, did reach flash. The bootrom
+apparently skips an all-0xff page inside a larger download, and with it the
+sector erase.
 
 Usage: stitchlab-uf2-clear-app IN.uf2 OUT.uf2 [--address 0x10004000]
 """
@@ -51,7 +57,7 @@ def clear_app(data: bytes, address: int) -> bytes:
         if start < address + SECTOR and start + size > address:
             raise ValueError(f"input already writes 0x{start:08x}, inside the sector being cleared")
     flags, family = blocks[0][0][2], blocks[0][0][7]
-    erase = bytes([0xFF]) * PAYLOAD + bytes(DATA_AREA - PAYLOAD)
+    erase = bytes(DATA_AREA)  # zero page; see the docstring for why not 0xff
     blocks.append(([MAGIC_START0, MAGIC_START1, flags, address, PAYLOAD, 0, 0, family], erase))
 
     out = bytearray()
