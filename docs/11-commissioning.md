@@ -31,10 +31,10 @@ cannot read an `init_format` for a hand-picked image.
 
 Screen by screen, with screenshots of every Imager step and of the release
 page: [12-flash-sd-card.md](12-flash-sd-card.md). It also explains the hostname
-and what to do when `.local` names do not resolve. With v0.1.0-beta.6 and
-v0.1.0-beta.7 as first published, Imager 2.x shows an empty device list on the
-`--repo` path, because their `os_list.json` lacks the device block; use the
-`.img.xz` there.
+and what to do when `.local` names do not resolve. Since v0.1.0-beta.8 every
+release's `os_list.json` carries the device block Imager 2.x needs. With
+v0.1.0-beta.6 and v0.1.0-beta.7 as first published, Imager 2.x shows an empty
+device list on the `--repo` path; use the `.img.xz` there.
 
 ## 2. First boot
 
@@ -97,6 +97,11 @@ ssh pi@stitchlab-xxxx.local
 stitchlab-flash-pico
 ```
 
+This works the same from macOS, Linux and Windows 10 or 11; on Windows, `ssh`
+is built into PowerShell. If the name does not resolve, use the machine's
+address instead: `ssh pi@192.168.50.5` in its access point, or the address the
+router or phone hotspot shows.
+
 The script walks through it:
 
 1. It asks for the password of user `pi` (the same as for SSH): it needs `sudo`.
@@ -121,6 +126,11 @@ The script walks through it:
 5. After the Pico reboots, it flashes `klipper.bin` over `/dev/serial0` (up to
    three attempts — the RP2040 occasionally misses the first serial resync).
 6. It restarts `klipper` and checks `klippy.log` for the MCU.
+
+Pull the USB cable afterwards. If the Pico restarts while Klipper is already
+connected (pulling the cable can do that, so does RESET), Mainsail reports
+`Lost communication with MCU 'mcu'` and Klipper shuts down. Nothing is broken:
+**FIRMWARE RESTART** in Mainsail connects again.
 
 **The USB cable is needed exactly once.** Once Katapult is on the board, every
 further firmware update runs over the same UART lines:
@@ -184,6 +194,7 @@ tail -30 /home/pi/printer_data/logs/klippy.log
 | `Unable to connect` | No firmware on the Pico, or TX and RX are swapped |
 | `Serial connection closed` on every cold boot | Plymouth writes to the UART — `plymouth.ignore-serial-consoles` missing from `cmdline.txt` |
 | `MCU protocol error` / version warning | Host Klipper was updated, firmware was not. Run `stitchlab-flash-pico --uart` |
+| `Lost communication with MCU 'mcu'` right after commissioning | The Pico restarted after Klipper connected (USB cable pulled, RESET). **FIRMWARE RESTART** in Mainsail |
 
 Check the wiring — TX and RX cross over:
 
@@ -192,6 +203,31 @@ Pi GPIO14 (TXD) ──► Pico GPIO1 (UART0 RX)
 Pi GPIO15 (RXD) ──► Pico GPIO0 (UART0 TX)
 GND ─────────────── GND
 ```
+
+### A stepper driver reports a short (`ShortToGND` / `ShortToSupply`)
+
+`TMC 'stepper_x' reports error: DRV_STATUS: … s2gb=1(ShortToGND_B!)
+s2vsb=1(ShortToSupply_B!)` stops Klipper as soon as that motor is enabled,
+usually at the start of `G28`. The driver sees a fault on one motor coil: a
+motor cable with a different pin order, a plug not fully seated, a broken coil,
+or a driver damaged by plugging a motor in under power.
+
+1. **Switch the 24 V supply off** before touching any motor cable.
+2. Compare the plug with that of an axis that works: same colour order?
+3. Measure the motor at its plug: two pin pairs with a few ohms each
+   (about 1–5 Ω), no connection between the pairs.
+4. Plug the motor and cable of a working axis into the faulty port, switch on,
+   then in the Mainsail console, without any motion:
+
+   ```text
+   FIRMWARE_RESTART
+   SET_STEPPER_ENABLE STEPPER=stepper_x ENABLE=1
+   DUMP_TMC STEPPER=stepper_x
+   ```
+
+   The fault gone: cable or motor. The fault still on that port: the driver.
+
+Run `G28` again only once the enable test passes.
 
 ### Katapult is broken
 
