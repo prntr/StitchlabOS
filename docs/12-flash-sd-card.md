@@ -358,9 +358,10 @@ path B).
 
 ### The device list is empty
 
-Imager 2.x builds its device list from the StitchLabOS list. The lists of
-v0.1.0-beta.6 and of v0.1.0-beta.7 as first published lack it, so the list
-stays empty and **NEXT** grey. Use [path B](#path-b--download-the-image-first)
+Imager 2.x builds its device list from the StitchLabOS list. Every release
+since v0.1.0-beta.8 carries it. The lists of v0.1.0-beta.6 and of
+v0.1.0-beta.7 as first published lack it, so the list stays empty and
+**NEXT** grey. Use [path B](#path-b--download-the-image-first)
 then; it gives the same card, only without the customisation screens.
 
 ### `stitchlab-01.local` does not open
@@ -370,7 +371,9 @@ then; it gives the same card, only without the customisation screens.
   machine's address in your router's device list and type that.
 - **Windows** before Windows 10 needs Apple's *Bonjour* for `.local`; or use
   the address as above.
-- Type `http://` in front: some browsers otherwise search for the name.
+- Type `http://` in front: some browsers otherwise search for the name, and
+  Edge and Chrome on Windows may switch to `https://`, which the machine does
+  not serve.
 - Check the name: it is the one from A6, or `stitchlab-xxxx` if you left A6
   empty.
 
